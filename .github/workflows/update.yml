@@ -1,0 +1,46 @@
+name: Auto-Update Payloads JSON
+on:
+  schedule:
+    - cron: '0 */3 * * *' # Checks every 3 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch latest kstuff-ng-14.23 release
+        run: |
+          RELEASE=$(curl -s https://github.com)
+          TAG=$(echo "$RELEASE" | jq -r '.tag_name')
+          URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .browser_download_url')
+          DATE=$(echo "$RELEASE" | jq -r '.published_at | split("T")[0]')
+
+          jq -n \
+            --arg tag "$TAG" \
+            --arg url "$URL" \
+            --arg date "$DATE" \
+            '{
+              name: "ElKerninoStuff 14.23 Auto",
+              payloads: [
+                {
+                  id: "kstuff-1423",
+                  name: "ElKerninoStuff (kstuff 14.23)",
+                  filename: "kstuff.elf",
+                  url: $url,
+                  description: "PS5 14.23 kstuff-ng no-TF continuation",
+                  version: $tag,
+                  last_update: $date,
+                  category: "System & Jailbreak"
+                }
+              ]
+            }' > payloads.json
+      - name: Commit updated JSON
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add payloads.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update payloads.json" && git push)

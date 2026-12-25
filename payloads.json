@@ -22,6 +22,17 @@
       "last_update": "2026-12-25",
       "category": "System & Jailbreak",
       "checksum": "20fcc7518c2d883bc7834f3707f68449fe4197d9f1f291d777c03ce25a9ffbc6"
+    },
+    {
+      "id": "elnino-autoloader",
+      "name": "ElNino Autoloader",
+      "filename": "eymenhuda-elninoautoloader.elf",
+      "url": "https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.5/eymenhuda-elninoautoloader.elf",
+      "description": "PS5 14.00-14.42 WebKit/homescreen autoloader installer",
+      "version": "elnino-v1.0.5",
+      "last_update": "2026-12-25",
+      "category": "System & Jailbreak",
+      "checksum": "55a6cbf5a974d3efe01324bb8bffa86e62aae25eebb4eca08c8efeef4625565e"
     }
   ]
 }

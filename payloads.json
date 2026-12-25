@@ -5,12 +5,23 @@
       "id": "kstuff-1423",
       "name": "ElKerninoStuff (kstuff 14.23)",
       "filename": "kstuff.elf",
-      "url": "https://github.com/Fenix46/kstuff-ng-14.xx/releases/download/v0.1.3/kstuff.elf",
+      "url": "https://github.com/Fenix46/kstuff-ng-14.xx/releases/download/v0.1.4/kstuff.elf",
       "description": "PS5 14.23 kstuff-ng no-TF continuation",
-      "version": "v0.1.3",
+      "version": "v0.1.4",
       "last_update": "2026-12-25",
       "category": "System & Jailbreak",
-      "checksum": "c84ffeb09eb91c861d4a9ea523dd4c4c8237e04781242c1ec89237f33dd8b6b5"
+      "checksum": "f8bcdcb34d06631cdc307df6a4b5aab83c09bb1fc6eb839470f4ddfbea02f4d9"
+    },
+    {
+      "id": "kstuff-ng-fastrace",
+      "name": "kstuff-ng fastrace",
+      "filename": "kstuff-ng-fastrace.elf",
+      "url": "https://github.com/eymenhuda/kstuff-ng-fastrace/releases/download/kstuff-ng-fastrace-v1.0/kstuff-ng-fastrace.elf",
+      "description": "PS5 kstuff-ng fastrace ELF payload",
+      "version": "kstuff-ng-fastrace-v1.0",
+      "last_update": "2026-12-25",
+      "category": "System & Jailbreak",
+      "checksum": "20fcc7518c2d883bc7834f3707f68449fe4197d9f1f291d777c03ce25a9ffbc6"
     }
   ]
 }

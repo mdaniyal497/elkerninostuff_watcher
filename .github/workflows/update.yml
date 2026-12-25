@@ -1,4 +1,5 @@
 name: Auto-Update Payloads JSON
+
 on:
   schedule:
     - cron: '0 */3 * * *'
@@ -12,50 +13,111 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch latest kstuff-ng-14.23 release with SHA256
+
+      - name: Fetch latest kstuff releases with SHA256
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RELEASE=$(gh api repos/Fenix46/kstuff-ng-14.23/releases/latest)
-          TAG=$(echo "$RELEASE" | jq -r '.tag_name')
-          URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .browser_download_url')
-          DATE=$(echo "$RELEASE" | jq -r '.published_at | split("T")[0]')
-          SHA=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .digest // empty' | sed 's/^sha256://')
+          set -euo pipefail
 
-          if [ -z "$SHA" ]; then
-            SHA_URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf.sha256") | .browser_download_url')
-            if [ -n "$SHA_URL" ] && [ "$SHA_URL" != "null" ]; then
-              SHA=$(curl -sL "$SHA_URL" | awk '{print $1}' | tr -d '[:space:]')
+          fetch_payload() {
+            local repo="$1"
+            local asset_name="$2"
+            local sha_asset_name="$3"
+            local id="$4"
+            local name="$5"
+            local description="$6"
+
+            local release tag url date sha sha_url tmp_file
+
+            release=$(gh api "repos/${repo}/releases/latest" 2>/dev/null || true)
+            if [ -z "$release" ]; then
+              release=$(gh api "repos/${repo}/releases" | jq '.[0] // empty')
             fi
+            if [ -z "$release" ]; then
+              echo "No release found for ${repo}; skipping." >&2
+              return 1
+            fi
+
+            tag=$(echo "$release" | jq -r '.tag_name // "unknown"')
+            date=$(echo "$release" | jq -r '.published_at // "" | split("T")[0]')
+            url=$(echo "$release" | jq -r --arg name "$asset_name" '.assets[] | select(.name==$name) | .browser_download_url' | head -n1)
+
+            if [ -z "$url" ] || [ "$url" = "null" ]; then
+              echo "Asset ${asset_name} not found in ${repo} (${tag}); skipping." >&2
+              return 1
+            fi
+
+            sha=$(echo "$release" | jq -r --arg name "$asset_name" '.assets[] | select(.name==$name) | .digest // empty' | sed 's/^sha256://')
+
+            if [ -z "$sha" ] && [ -n "$sha_asset_name" ]; then
+              sha_url=$(echo "$release" | jq -r --arg name "$sha_asset_name" '.assets[] | select(.name==$name) | .browser_download_url' | head -n1)
+              if [ -n "$sha_url" ] && [ "$sha_url" != "null" ]; then
+                sha=$(curl -fsSL "$sha_url" | awk '{print $1}' | sed -E 's/^sha256://; s/.*= //' | tr -d '[:space:]')
+              fi
+            fi
+
+            if [ -z "$sha" ]; then
+              tmp_file=$(mktemp)
+              curl -fsSL "$url" -o "$tmp_file"
+              sha=$(sha256sum "$tmp_file" | awk '{print $1}')
+              rm -f "$tmp_file"
+            fi
+
+            jq -n \
+              --arg id "$id" \
+              --arg name "$name" \
+              --arg filename "$asset_name" \
+              --arg url "$url" \
+              --arg description "$description" \
+              --arg version "$tag" \
+              --arg last_update "$date" \
+              --arg checksum "$sha" \
+              '{
+                id: $id,
+                name: $name,
+                filename: $filename,
+                url: $url,
+                description: $description,
+                version: $version,
+                last_update: $last_update,
+                category: "System & Jailbreak",
+                checksum: $checksum
+              }'
+          }
+
+          PAYLOADS_JSON='[]'
+
+          if item=$(fetch_payload \
+            "Fenix46/kstuff-ng-14.23" \
+            "kstuff.elf" \
+            "kstuff.elf.sha256" \
+            "kstuff-1423" \
+            "ElKerninoStuff (kstuff 14.23)" \
+            "PS5 14.23 kstuff-ng no-TF continuation"); then
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson item "$item" '. + [$item]')
+          elif [ -f payloads.json ]; then
+            EXISTING=$(jq -c '[.payloads[] | select(.id=="kstuff-1423")]' payloads.json)
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson ex "$EXISTING" '. + $ex')
           fi
 
-          if [ -z "$SHA" ]; then
-            curl -sL "$URL" -o kstuff.elf
-            SHA=$(sha256sum kstuff.elf | awk '{print $1}')
-            rm -f kstuff.elf
+          if item=$(fetch_payload \
+            "eymenhuda/kstuff-ng-fastrace" \
+            "kstuff-ng-fastrace.elf" \
+            "kstuff-ng-fastrace.elf.sha256" \
+            "kstuff-ng-fastrace" \
+            "kstuff-ng fastrace" \
+            "PS5 kstuff-ng fastrace ELF payload"); then
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson item "$item" '. + [$item]')
+          elif [ -f payloads.json ]; then
+            EXISTING=$(jq -c '[.payloads[] | select(.id=="kstuff-ng-fastrace")]' payloads.json)
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson ex "$EXISTING" '. + $ex')
           fi
 
-          jq -n \
-            --arg tag "$TAG" \
-            --arg url "$URL" \
-            --arg date "$DATE" \
-            --arg sha "$SHA" \
-            '{
-              name: "ElKerninoStuff 14.23 Auto",
-              payloads: [
-                {
-                  id: "kstuff-1423",
-                  name: "ElKerninoStuff (kstuff 14.23)",
-                  filename: "kstuff.elf",
-                  url: $url,
-                  description: "PS5 14.23 kstuff-ng no-TF continuation",
-                  version: $tag,
-                  last_update: $date,
-                  category: "System & Jailbreak",
-                  checksum: $sha
-                }
-              ]
-            }' > payloads.json
+          jq -n --argjson payloads "$PAYLOADS_JSON" '{
+            name: "ElKerninoStuff 14.23 Auto",
+            payloads: $payloads
+          }' > payloads.json
 
       - name: Commit updated JSON
         run: |

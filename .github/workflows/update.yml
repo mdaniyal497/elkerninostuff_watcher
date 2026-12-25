@@ -1,7 +1,7 @@
 name: Auto-Update Payloads JSON
 on:
   schedule:
-    - cron: '0 */3 * * *' # Checks every 3 hours
+    - cron: '0 */3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,10 +14,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch latest kstuff-ng-14.23 release
         run: |
-          RELEASE=$(curl -s https://github.com)
+          RELEASE=$(curl -sL -H "User-Agent: GitHub-Actions" "https://github.com")
           TAG=$(echo "$RELEASE" | jq -r '.tag_name')
           URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .browser_download_url')
           DATE=$(echo "$RELEASE" | jq -r '.published_at | split("T")[0]')
+
+          if [ -z "$URL" ] || [ "$URL" == "null" ]; then
+            echo "Could not find kstuff.elf in latest release"
+            exit 1
+          fi
 
           jq -n \
             --arg tag "$TAG" \

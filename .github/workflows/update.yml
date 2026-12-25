@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch latest kstuff-ng-14.23 release
+      - name: Fetch latest kstuff-ng-14.23 release with SHA256
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -20,16 +20,26 @@ jobs:
           TAG=$(echo "$RELEASE" | jq -r '.tag_name')
           URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .browser_download_url')
           DATE=$(echo "$RELEASE" | jq -r '.published_at | split("T")[0]')
+          SHA=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .digest // empty' | sed 's/^sha256://')
 
-          if [ -z "$URL" ] || [ "$URL" == "null" ]; then
-            echo "Could not find kstuff.elf in latest release"
-            exit 1
+          if [ -z "$SHA" ]; then
+            SHA_URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf.sha256") | .browser_download_url')
+            if [ -n "$SHA_URL" ] && [ "$SHA_URL" != "null" ]; then
+              SHA=$(curl -sL "$SHA_URL" | awk '{print $1}' | tr -d '[:space:]')
+            fi
+          fi
+
+          if [ -z "$SHA" ]; then
+            curl -sL "$URL" -o kstuff.elf
+            SHA=$(sha256sum kstuff.elf | awk '{print $1}')
+            rm -f kstuff.elf
           fi
 
           jq -n \
             --arg tag "$TAG" \
             --arg url "$URL" \
             --arg date "$DATE" \
+            --arg sha "$SHA" \
             '{
               name: "ElKerninoStuff 14.23 Auto",
               payloads: [
@@ -41,10 +51,12 @@ jobs:
                   description: "PS5 14.23 kstuff-ng no-TF continuation",
                   version: $tag,
                   last_update: $date,
-                  category: "System & Jailbreak"
+                  category: "System & Jailbreak",
+                  checksum: $sha
                 }
               ]
             }' > payloads.json
+
       - name: Commit updated JSON
         run: |
           git config user.name "github-actions"

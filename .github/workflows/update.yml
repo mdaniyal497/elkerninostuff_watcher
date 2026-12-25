@@ -114,6 +114,19 @@ jobs:
             PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson ex "$EXISTING" '. + $ex')
           fi
 
+          if item=$(fetch_payload \
+            "eymenhuda/elnino-autoloader" \
+            "eymenhuda-elninoautoloader.elf" \
+            "" \
+            "elnino-autoloader" \
+            "ElNino Autoloader" \
+            "PS5 14.00-14.42 WebKit/homescreen autoloader installer"); then
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson item "$item" '. + [$item]')
+          elif [ -f payloads.json ]; then
+            EXISTING=$(jq -c '[.payloads[] | select(.id=="elnino-autoloader")]' payloads.json)
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson ex "$EXISTING" '. + $ex')
+          fi
+
           jq -n --argjson payloads "$PAYLOADS_JSON" '{
             name: "ElKerninoStuff 14.23 Auto",
             payloads: $payloads

@@ -13,8 +13,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch latest kstuff-ng-14.23 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RELEASE=$(curl -sL -H "User-Agent: GitHub-Actions" "https://github.com")
+          RELEASE=$(gh api repos/Fenix46/kstuff-ng-14.23/releases/latest)
           TAG=$(echo "$RELEASE" | jq -r '.tag_name')
           URL=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="kstuff.elf") | .browser_download_url')
           DATE=$(echo "$RELEASE" | jq -r '.published_at | split("T")[0]')

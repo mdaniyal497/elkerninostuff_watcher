@@ -38,12 +38,12 @@
       "id": "ps5-tools",
       "name": "PS5-Tools",
       "filename": "ps5-tools.elf",
-      "url": "https://github.com/maxjivi05/PS5-Tools/releases/download/v1.3.1/ps5-tools.elf",
+      "url": "https://github.com/maxjivi05/PS5-Tools/releases/download/v1.3.4/ps5-tools.elf",
       "description": "PS5 save backup, payload manager, file manager, and web UI payload",
-      "version": "v1.3.1",
-      "last_update": "2026-12-25",
+      "version": "v1.3.4",
+      "last_update": "2026-12-26",
       "category": "System & Jailbreak",
-      "checksum": "a543d5256e30fadce6625020095225887df397648866714aed1b51eeeb20fac2"
+      "checksum": "959bbe18cd9a8b832af5856f06ba04908011348cb5df028dd3d528d75e950aa8"
     }
   ]
 }

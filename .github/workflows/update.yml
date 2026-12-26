@@ -127,6 +127,19 @@ jobs:
             PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson ex "$EXISTING" '. + $ex')
           fi
 
+          if item=$(fetch_payload \
+            "maxjivi05/PS5-Tools" \
+            "ps5-tools.elf" \
+            "" \
+            "ps5-tools" \
+            "PS5-Tools" \
+            "PS5 save backup, payload manager, file manager, and web UI payload"); then
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson item "$item" '. + [$item]')
+          elif [ -f payloads.json ]; then
+            EXISTING=$(jq -c '[.payloads[] | select(.id=="ps5-tools")]' payloads.json)
+            PAYLOADS_JSON=$(echo "$PAYLOADS_JSON" | jq --argjson ex "$EXISTING" '. + $ex')
+          fi
+
           jq -n --argjson payloads "$PAYLOADS_JSON" '{
             name: "ElKerninoStuff 14.23 Auto",
             payloads: $payloads
